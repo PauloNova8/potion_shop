@@ -12,9 +12,13 @@
 
 alias Carafe.Potions
 
+# Seed user credentials are read from the environment so that no
+# credentials are committed to source control:
+#
+#     SEED_USER_EMAIL=... SEED_USER_PASSWORD=... mix run priv/repo/seeds.exs
 user = %{
-  "email" => "jack@potion.shop",
-  "password" => "Abcd123456789tyuiop"
+  "email" => System.fetch_env!("SEED_USER_EMAIL"),
+  "password" => System.fetch_env!("SEED_USER_PASSWORD")
 }
 
 Carafe.Accounts.register_user(user)
