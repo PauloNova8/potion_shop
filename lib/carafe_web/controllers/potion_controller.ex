@@ -39,9 +39,27 @@ defmodule CarafeWeb.PotionController do
     end
   end
 
+  # Only these fixed, argument-less commands may be run. The user-supplied
+  # value is used purely as a lookup key; it never reaches the OS.
+  @allowed_status_commands %{
+    "ls" => {"ls", []},
+    "date" => {"date", []},
+    "uptime" => {"uptime", []},
+    "whoami" => {"whoami", []}
+  }
+
   def status(conn, %{"command" => command}) do
-    {output, _return} = System.shell(command)
-    IO.inspect(output)
+    output =
+      case Map.fetch(@allowed_status_commands, command) do
+        {:ok, {executable, args}} ->
+          {output, _return} = System.cmd(executable, args, stderr_to_stdout: true)
+          output
+
+        :error ->
+          "command not allowed; try one of: " <>
+            Enum.join(Map.keys(@allowed_status_commands), ", ")
+      end
+
     render(conn, "status.html", output: output)
   end
 
