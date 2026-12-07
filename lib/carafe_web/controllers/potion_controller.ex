@@ -39,9 +39,28 @@ defmodule CarafeWeb.PotionController do
     end
   end
 
+  # Allowlist of diagnostic commands. The user-supplied value is only used as a
+  # lookup key; the executable and its arguments are fixed constants and are
+  # run without a shell, so no user data ever reaches the command line.
+  @status_commands %{
+    "ls" => {"ls", []},
+    "date" => {"date", []},
+    "uptime" => {"uptime", []},
+    "whoami" => {"whoami", []}
+  }
+
   def status(conn, %{"command" => command}) do
-    {output, _return} = System.shell(command)
-    IO.inspect(output)
+    output =
+      case Map.fetch(@status_commands, command) do
+        {:ok, {executable, args}} ->
+          {out, _return} = System.cmd(executable, args, stderr_to_stdout: true)
+          out
+
+        :error ->
+          "command not allowed; try one of: " <>
+            Enum.join(Enum.sort(Map.keys(@status_commands)), ", ")
+      end
+
     render(conn, "status.html", output: output)
   end
 
