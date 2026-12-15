@@ -40,8 +40,18 @@ defmodule CarafeWeb.PotionController do
   end
 
   def status(conn, %{"command" => command}) do
-    {output, _return} = System.shell(command)
-    IO.inspect(output)
+    # Only a fixed allowlist of read-only commands may run. The user input is
+    # only compared against constants; the executable and argv are constants
+    # and no shell is involved.
+    output =
+      case command do
+        "ls" -> run_status_command("ls", [])
+        "date" -> run_status_command("date", [])
+        "uptime" -> run_status_command("uptime", [])
+        "whoami" -> run_status_command("whoami", [])
+        _ -> "command not allowed, try ?command=ls"
+      end
+
     render(conn, "status.html", output: output)
   end
 
@@ -58,6 +68,17 @@ defmodule CarafeWeb.PotionController do
   def api(conn, _params) do
     %{entries: entries, metadata: m} = Potions.api()
     json(conn, %{potions: entries, after: m.after})
+  end
+
+  defp run_status_command(executable, args) do
+    case System.find_executable(executable) do
+      nil ->
+        "command unavailable"
+
+      path ->
+        {output, _return} = System.cmd(path, args, stderr_to_stdout: true)
+        output
+    end
   end
 
 end
