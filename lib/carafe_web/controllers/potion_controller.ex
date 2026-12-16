@@ -2,7 +2,6 @@ defmodule CarafeWeb.PotionController do
   use CarafeWeb, :controller
 
   alias Carafe.Potions
-  alias Carafe.Accounts
   alias Carafe.Review
 
   def index(conn, %{"name" => name}) do
@@ -24,7 +23,9 @@ defmodule CarafeWeb.PotionController do
 
   def create_review(conn, %{"id" => potion_id, "review" => review_params}) do
     potion = Potions.get_potion(potion_id)
-    user = Accounts.get_user_by_email(review_params["email"])
+    # The author is always the authenticated user from the session; any
+    # client-supplied email or user_id is ignored (prevents impersonation).
+    user = conn.assigns.current_user
     params =
       review_params
       |> Map.put("user_id", user.id)
